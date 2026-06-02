@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인생 게임 🎲</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Pretendard:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F4EF; --surface: #FFFFFF; --surface2: #F0EDE6;
+    --border: #E0D9CE; --text: #1A1714; --text2: #6B6358; --text3: #9E9589;
+    --accent: #C4803A; --accent-light: #F5E8D6;
+    --r1: #4A7C59; --r1l: #E6F2EA;
+    --r2: #3B6BA8; --r2l: #E5EFF8;
+    --r3: #7B4FA0; --r3l: #F0E8F8;
+    --r4: #B05A2A; --r4l: #F8EDE5;
+    --good: #3E7A52; --goodl: #E8F4ED;
+    --bad: #B03030; --badl: #F8E8E8;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'Pretendard', sans-serif; color: var(--text); min-height: 100vh; }
+  .page { max-width: 540px; margin: 0 auto; padding: 0 16px 80px; }
+  .screen { display: none; }
+  .screen.on { display: block; }
+
+  .game-header { text-align: center; padding: 48px 0 32px; }
+  .game-header::before { content: ''; display: block; width: 48px; height: 3px; background: var(--accent); margin: 0 auto 20px; }
+  .game-header h1 { font-family: 'Nanum Myeongjo', serif; font-size: 34px; font-weight: 800; color: var(--text); }
+  .game-header p { font-size: 14px; color: var(--text2); margin-top: 8px; line-height: 1.6; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
+  .card-title { font-family: 'Nanum Myeongjo', serif; font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 14px; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 22px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 14px; font-family: 'Pretendard', sans-serif; cursor: pointer; transition: all 0.15s; font-weight: 500; }
+  .btn:hover { background: var(--surface2); }
+  .btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-accent:hover { background: #B07030; border-color: #B07030; }
+  .btn-full { width: 100%; justify-content: center; padding: 13px; font-size: 15px; }
+
+  input[type=text] { width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 15px; font-family: 'Pretendard', sans-serif; background: var(--bg); color: var(--text); outline: none; transition: border-color 0.15s; }
+  input[type=text]:focus { border-color: var(--accent); }
+
+  .rule-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 12px; }
+  .rule-row:last-child { border-bottom: none; }
+  .rule-key { color: var(--text2); flex-shrink: 0; }
+  .rule-val { color: var(--text); text-align: right; }
+
+  .progress-track { display: flex; gap: 6px; margin-bottom: 20px; }
+  .progress-step { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .progress-bar { height: 3px; border-radius: 2px; background: var(--border); }
+  .progress-bar.done { background: var(--accent); }
+  .progress-bar.cur { background: var(--accent); opacity: 0.5; }
+  .progress-label { font-size: 10px; color: var(--text3); text-align: center; }
+  .progress-label.cur { color: var(--accent); font-weight: 600; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+  .stat-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 10px; text-align: center; }
+  .stat-val { font-family: 'Nanum Myeongjo', serif; font-size: 20px; font-weight: 700; color: var(--text); }
+  .stat-val.neg { color: var(--bad); }
+  .stat-lbl { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-bottom: 12px; }
+  .b1 { background: var(--r1l); color: var(--r1); }
+  .b2 { background: var(--r2l); color: var(--r2); }
+  .b3 { background: var(--r3l); color: var(--r3); }
+  .b4 { background: var(--r4l); color: var(--r4); }
+
+  .choice-list { display: flex; flex-direction: column; gap: 8px; }
+  .choice-btn { text-align: left; padding: 13px 15px; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; font-family: 'Pretendard', sans-serif; transition: all 0.15s; font-weight: 500; }
+  .choice-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+  .choice-btn:disabled { opacity: 0.4; cursor: default; background: var(--surface); border-color: var(--border); }
+  .choice-sub { font-size: 12px; color: var(--text3); margin-top: 4px; font-weight: 400; }
+
+  .ev-box { border-radius: var(--radius-sm); padding: 16px; text-align: center; margin: 12px 0; border: 1px solid; }
+  .ev-n { background: var(--surface2); border-color: var(--border); }
+  .ev-g { background: var(--goodl); border-color: #A8D4B4; }
+  .ev-b { background: var(--badl); border-color: #E0AAAA; }
+  .ev-label { font-size: 12px; color: var(--text3); margin-bottom: 5px; }
+  .ev-text { font-size: 15px; font-weight: 600; color: var(--text); }
+
+  .chat-area { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .msg { display: flex; gap: 8px; align-items: flex-start; }
+  .msg.me { flex-direction: row-reverse; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; border: 1px solid var(--border); }
+  .avatar.ai { background: var(--accent-light); color: var(--accent); }
+  .avatar.me { background: var(--r1l); color: var(--r1); }
+  .bubble { max-width: 82%; padding: 10px 13px; border-radius: 12px; font-size: 14px; line-height: 1.6; border: 1px solid var(--border); }
+  .msg.ai .bubble { background: var(--surface); border-radius: 2px 12px 12px 12px; }
+  .msg.me .bubble { background: var(--r1l); border-color: #B8D8C0; color: #1E4A2A; border-radius: 12px 2px 12px 12px; }
+
+  .typing-dots { display: flex; gap: 4px; align-items: center; padding: 4px 2px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: blink 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+
+  .final-pts { font-family: 'Nanum Myeongjo', serif; font-size: 60px; font-weight: 800; text-align: center; padding: 24px 0 8px; line-height: 1; }
+  .final-pts.pos { color: var(--good); }
+  .final-pts.neg { color: var(--bad); }
+  .final-verdict { text-align: center; font-size: 15px; font-weight: 600; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+
+  .log-area { background: var(--surface2); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: var(--text3); max-height: 90px; overflow-y: auto; margin-top: 10px; display: none; }
+  .log-entry { padding: 2px 0; border-bottom: 1px solid var(--border); }
+  .log-entry:last-child { border-bottom: none; }
+  .mt { margin-top: 12px; }
+  .center { text-align: center; }
+  .sr-only { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0; }
+</style>
+</head>
+<body>
+<div class="page">
+<h1 class="sr-only">인생 게임 — 1인용 인생 시뮬레이션</h1>
+
+<div class="screen on" id="s-setup">
+  <div class="game-header">
+    <h1>인생 게임</h1>
+    <p>유소년기부터 노년기까지<br>나만의 인생을 선택해보세요</p>
+  </div>
+  <div class="card">
+    <div class="card-title">이름을 알려주세요</div>
+    <input type="text" id="nm" placeholder="예: 지온" maxlength="10" onkeydown="if(event.key==='Enter')go()">
+    <button class="btn btn-accent btn-full mt" onclick="go()">게임 시작 →</button>
+  </div>
+  <div class="card">
+    <div class="card-title">게임 규칙</div>
+    <div class="rule-row"><span class="rule-key">라운드</span><span class="rule-val">유소년 → 청년 → 중장년 → 노년</span></div>
+    <div class="rule-row"><span class="rule-key">라운드 이월</span><span class="rule-val">라운드 종료 시 저축 포인트가 이월됨</span></div>
+    <div class="rule-row"><span class="rule-key">승리 조건</span><span class="rule-val">최종 포인트가 0에 가장 가까운 사람</span></div>
+    <div class="rule-row"><span class="rule-key">탈락 조건</span><span class="rule-val">전체 라운드 종료 후 포인트가 마이너스면 탈락</span></div>
+  </div>
+</div>
+
+<div class="screen" id="s-game">
+  <div style="padding-top:24px">
+    <div class="progress-track" id="prog"></div>
+    <div class="stats-grid" id="stats"></div>
+    <div class="chat-area" id="chat"></div>
+    <div id="action"></div>
+    <div class="log-area" id="log"></div>
+  </div>
+</div>
+
+<div class="screen" id="s-result">
+  <div class="game-header"><h1>인생 게임 완료</h1></div>
+  <div class="card" id="result-card"></div>
+  <div class="chat-area" id="chat2" style="margin-top:14px"></div>
+  <div class="center mt"><button class="btn btn-accent" onclick="reset()">다시 하기</button></div>
+</div>
+</div>
+
+<script>
+const ROUNDS = [
+  {n:'유소년기', pts:500,  b:'b1'},
+  {n:'청년기',   pts:2000, b:'b2'},
+  {n:'중장년기', pts:4000, b:'b3'},
+  {n:'노년기',   pts:0,    b:'b4'},
+];
+
+const CHOICES = [
+  [
+    {l:'취미',        d:'포인트 100% 사용', sv:0,   us:1},
+    {l:'취미+학원',   d:'포인트 100% 사용', sv:0,   us:1,   school:true},
+    {l:'취미+저축',   d:'포인트 50% 사용, 50% 저축', sv:0.5, us:0.5},
+    {l:'저축',        d:'포인트 100% 저축', sv:1,   us:0},
+  ],
+  [
+    {l:'배낭여행',       d:'포인트 50% 저축, 50% 사용',              sv:0.5, us:0.5, travel:true},
+    {l:'호텔 휴양 여행', d:'포인트 70% 사용, 30% 저축',              sv:0.3, us:0.7, travel:true},
+    {l:'AI 자격증 준비', d:'포인트 60% 사용, 40% 저축',              sv:0.4, us:0.6, ai:true},
+    {l:'AI 관련 대학원', d:'포인트 80% 사용, 20% 저축',              sv:0.2, us:0.8, ai:true},
+    {l:'자동차 구매',    d:'포인트 50% 사용 + 자동차보험 20%, 저축 30%', sv:0.3, us:0.7},
+  ],
+  [
+    {l:'운동+건강보험+투자', d:'운동 20%+건강보험 20%+투자 30% 사용, 저축 30%', sv:0.3, us:0.7, hi:true, invest:true},
+    {l:'건강보험+투자',      d:'건강보험 20%+투자 30% 사용, 저축 50%',          sv:0.5, us:0.5, hi:true, invest:true},
+    {l:'운동+건강보험',      d:'운동 20%+건강보험 20% 사용, 저축 60%',          sv:0.6, us:0.4, hi:true},
+    {l:'투자만',             d:'투자 50% 사용, 저축 50%',                       sv:0.5, us:0.5, invest:true},
+    {l:'투자 집중',          d:'투자 70% 사용, 저축 30%',                       sv:0.3, us:0.7, invest:true},
+  ],
+  [
+    {l:'노동으로 빚 갚기',   d:'+250 포인트 획득',           sv:0,   us:0, bonus:250},
+    {l:'아무것도 하지 않음', d:'변화 없음',                   sv:0,   us:0},
+    {l:'크루즈 여행',        d:'포인트 90% 사용, 저축 10%',  sv:0.1, us:0.9},
+    {l:'수집 취미',          d:'포인트 60% 사용, 저축 40%',  sv:0.4, us:0.6},
+    {l:'지역 봉사',          d:'포인트 50% 사용, 저축 50%',  sv:0.5, us:0.5},
+  ],
+];
+
+// 라운드별 진행자 멘트 풀
+const MSGS = {
+  welcome: [
+    (n)=>`안녕하세요, ${n}님! 🎲 드디어 인생 게임이 시작됐어요. 첫 선택을 신중하게 해보세요!`,
+    (n)=>`${n}님의 인생이 지금 막 시작됩니다 🌱 유소년기, 어떤 길을 선택하실 건가요?`,
+    (n)=>`반갑습니다, ${n}님! 🎉 유소년기부터 노년기까지 함께 달려봐요!`,
+  ],
+  roundStart: [
+    (n,r,p)=>`${r}이 시작됩니다! ${p>0?`💰 ${p.toLocaleString()}포인트가 지급됐어요.`:'이번엔 포인트 지급이 없어요.'} 신중하게 선택해보세요, ${n}님!`,
+    (n,r,p)=>`${n}님, ${r}에 오신 걸 환영해요! ✨ ${p>0?`${p.toLocaleString()}포인트로 새로운 선택을 해봐요.`:'지금까지의 포인트로 잘 마무리해봐요.'}`,
+    (n,r,p)=>`${r} 시작! 🚀 ${p>0?`${p.toLocaleString()}포인트를 받았어요.`:'마지막 라운드예요, 잘 마무리해봐요!'} ${n}님, 어떤 선택을 하실 건가요?`,
+  ],
+  choice: {
+    '취미':        [(n)=>`취미 생활이라니, 삶의 여유가 느껴지네요 😊`, (n)=>`즐거운 유소년기가 될 것 같아요!`],
+    '취미+학원':   [(n)=>`취미도 잡고 실력도 쌓고, 두 마리 토끼를! 📚`, (n)=>`열정적인 선택이에요!`],
+    '취미+저축':   [(n)=>`즐기면서 미래도 준비하다니, 균형 잡힌 선택이에요 👍`, (n)=>`현명한 선택입니다!`],
+    '저축':        [(n)=>`미래를 위한 투자! 💎 나중에 빛날 거예요.`, (n)=>`알뜰살뜰 준비하는 ${n}님!`],
+    '배낭여행':    [(n)=>`세상을 넓게 보는 눈을 키우는 시간이 될 거예요 ✈️`, (n)=>`모험을 선택했군요!`],
+    '호텔 휴양 여행':[(n)=>`여유로운 삶을 즐기는 ${n}님! 🏖️`, (n)=>`럭셔리한 선택이에요~`],
+    'AI 자격증 준비':[(n)=>`미래를 내다보는 현명한 선택이에요 🤖`, (n)=>`AI 시대 준비 완료!`],
+    'AI 관련 대학원':[(n)=>`대학원 진학, 깊이 있는 도전이네요 🎓`, (n)=>`전문가의 길을 선택했군요!`],
+    '자동차 구매':  [(n)=>`드디어 내 차! 🚗 설레는 선택이에요.`, (n)=>`이동의 자유를 얻었어요!`],
+    '운동+건강보험+투자':[(n)=>`건강, 안전, 미래까지 챙기는 완벽한 조합 💪`, (n)=>`알찬 중장년기가 될 것 같아요!`],
+    '건강보험+투자':[(n)=>`건강도 자산도 챙기는 알뜰한 선택이에요 📈`, (n)=>`균형 잡힌 중장년기!`],
+    '운동+건강보험':[(n)=>`건강이 최고의 자산이죠 💪`, (n)=>`건강한 중장년기를 보내게 될 거예요!`],
+    '투자만':      [(n)=>`자산을 불려가는 ${n}님 📊`, (n)=>`투자의 열매가 맺히길 바랍니다!`],
+    '투자 집중':   [(n)=>`공격적인 투자! 🎯 큰 결실이 있길 바랍니다.`, (n)=>`리스크와 리워드를 선택했군요!`],
+    '노동으로 빚 갚기':[(n)=>`꾸준한 노력으로 빚을 갚는 ${n}님 💪`, (n)=>`성실함이 빛나는 선택이에요!`],
+    '아무것도 하지 않음':[(n)=>`잠깐의 휴식도 필요하죠 😌`, (n)=>`여유로운 노년기를 보내시는군요!`],
+    '크루즈 여행':  [(n)=>`노년의 로망, 크루즈 여행! ⛵ 멋진 선택이에요.`, (n)=>`즐거운 여행이 되길!`],
+    '수집 취미':   [(n)=>`소소한 행복을 찾는 ${n}님 🎨`, (n)=>`취미로 채우는 노년기!`],
+    '지역 봉사':   [(n)=>`나눔을 실천하는 따뜻한 선택이에요 ❤️`, (n)=>`지역사회를 빛내는 ${n}님!`],
+  },
+  event: {
+    good: [
+      (t)=>`행운이 찾아왔어요! 🍀 ${t}`,
+      (t)=>`좋은 결과가 나왔네요! ✨ ${t}`,
+      (t)=>`이런 행운이! 🎉 ${t}`,
+    ],
+    bad: [
+      (t)=>`아이고, 이런 일이… 😔 ${t} 그래도 포기하지 마요!`,
+      (t)=>`예상치 못한 일이 생겼네요. ${t} 힘내세요! 💪`,
+      (t)=>`힘든 시간이지만 잘 헤쳐나갈 거예요. ${t}`,
+    ],
+    none: [
+      ()=>`이번엔 특별한 이벤트가 없었어요. 순탄한 시간이었네요 😊`,
+      ()=>`평화롭게 지나갔어요. 가끔은 이런 여유도 좋죠 🌿`,
+    ],
+  },
+  final: {
+    perfect: (n,p)=>`${n}님, 놀라운 결과예요! 🏆 최종 ${fmt(p)}포인트, 0에 정말 가깝습니다. 완벽한 인생 설계였어요!`,
+    great:   (n,p)=>`훌륭해요, ${n}님! 🎉 최종 ${fmt(p)}포인트로 훌륭하게 마무리했어요. 균형 잡힌 선택들이 빛났네요!`,
+    ok:      (n,p)=>`잘 하셨어요, ${n}님! 😊 최종 ${fmt(p)}포인트로 게임을 완주했어요. 다음엔 더 잘할 수 있을 거예요!`,
+    bad:     (n,p)=>`아쉽지만 ${n}님, 최종 ${fmt(p)}포인트예요. 다음 도전에선 더 좋은 결과가 있을 거예요! 💪`,
+    out:     (n,p)=>`${n}님, 이번 인생은 아쉽게도 탈락이에요 😢 최종 ${fmt(p)}포인트. 다음엔 꼭 역전해봐요!`,
+  },
+};
+
+function rnd(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+let S = {};
+
+function fmt(n) {
+  const r = Math.round(n);
+  return (r >= 0 ? '+' : '') + r.toLocaleString('ko-KR');
+}
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+function go() {
+  const nm = document.getElementById('nm').value.trim() || '플레이어';
+  S = { name:nm, round:0, pts:0, sav:0, hi:false, choiceIdxs:[], log:[] };
+  show('s-game');
+  grantPoints();
+}
+
+function renderProg() {
+  const labels = ['유소년기','청년기','중장년기','노년기'];
+  document.getElementById('prog').innerHTML = labels.map((l, i) => `
+    <div class="progress-step">
+      <div class="progress-bar ${i < S.round ? 'done' : i === S.round ? 'cur' : ''}"></div>
+      <div class="progress-label ${i === S.round ? 'cur' : ''}">${l}</div>
+    </div>`).join('');
+}
+
+function renderStats() {
+  const total = S.pts + S.sav;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-box">
+      <div class="stat-val ${S.pts < 0 ? 'neg' : ''}">${fmt(S.pts)}</div>
+      <div class="stat-lbl">사용 가능</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">${fmt(S.sav)}</div>
+      <div class="stat-lbl">저축</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val ${total < 0 ? 'neg' : ''}">${fmt(total)}</div>
+      <div class="stat-lbl">총 포인트</div>
+    </div>`;
+}
+
+function addMsg(role, text, area) {
+  area = area || 'chat';
+  const chat = document.getElementById(area);
+  const initials = S.name.slice(0, 2);
+  const isAI = role === 'ai';
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `
+    <div class="avatar ${isAI ? 'ai' : 'me'}">${isAI ? '진행' : initials}</div>
+    <div class="bubble">${text}</div>`;
+  chat.appendChild(div);
+  chat.lastElementChild.scrollIntoView({block:'nearest', behavior:'smooth'});
+}
+
+function showTyping() {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg ai'; div.id = 'typing';
+  div.innerHTML = `<div class="avatar ai">진행</div><div class="bubble"><div class="typing-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  chat.appendChild(div);
+}
+function hideTyping() { const t = document.getElementById('typing'); if(t) t.remove(); }
+
+function aiSay(text, area, delay) {
+  return new Promise(resolve => {
+    area = area || 'chat';
+    if (area === 'chat') { showTyping(); }
+    setTimeout(() => {
+      if (area === 'chat') hideTyping();
+      addMsg('ai', text, area);
+      resolve();
+    }, delay || 600);
+  });
+}
+
+function addLog(t) {
+  S.log.unshift(t);
+  const el = document.getElementById('log');
+  el.style.display = 'block';
+  el.innerHTML = S.log.slice(0, 12).map(l => `<div class="log-entry">${l}</div>`).join('');
+}
+
+function grantPoints() {
+  renderProg();
+  const r = ROUNDS[S.round];
+  if (r.pts > 0) { S.pts += r.pts; addLog(`[${r.n}] +${r.pts.toLocaleString()} 포인트 지급`); }
+  renderStats();
+
+  let msg;
+  if (S.round === 0) {
+    msg = rnd(MSGS.welcome)(S.name);
+  } else {
+    msg = rnd(MSGS.roundStart)(S.name, r.n, r.pts);
+  }
+  aiSay(msg).then(() => showChoices());
+}
+
+function showChoices() {
+  renderStats();
+  const r = ROUNDS[S.round];
+  const choices = CHOICES[S.round];
+  document.getElementById('action').innerHTML = `
+    <div class="card">
+      <span class="badge ${r.b}">${r.n}</span>
+      <div class="card-title">${S.name}님의 선택</div>
+      <div class="choice-list">
+        ${choices.map((c, i) => `
+          <button class="choice-btn" onclick="pick(${i})">
+            ${c.l}<div class="choice-sub">${c.d}</div>
+          </button>`).join('')}
+      </div>
+    </div>`;
+}
+
+function pick(ci) {
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  const c = CHOICES[S.round][ci];
+  S.choiceIdxs.push(ci);
+  if (c.hi) S.hi = true;
+
+  let used = 0, saved = 0;
+  if (c.bonus) {
+    S.pts += c.bonus;
+    addLog(`${c.l}: +${c.bonus} 포인트`);
+  } else {
+    used  = Math.round(S.pts * c.us);
+    saved = Math.round(S.pts * c.sv);
+    S.pts = S.pts - used - saved;
+    S.sav += saved;
+    addLog(`${c.l}: 사용 ${used.toLocaleString()}, 저축 ${saved.toLocaleString()}`);
+  }
+
+  addMsg('me', c.l);
+  renderStats();
+
+  const pool = MSGS.choice[c.l];
+  const react = pool ? rnd(pool)(S.name) : `${c.l} 선택! 좋은 선택이에요 😊`;
+  aiSay(react).then(() => applyEvent());
+}
+
+function applyEvent() {
+  const ri = S.round;
+  const ci = S.choiceIdxs[S.choiceIdxs.length - 1];
+  const c  = CHOICES[ri][ci];
+  let evText = '', evClass = 'ev-n', isGood = null;
+
+  if (ri === 0) {
+    if (c.school) { S.pts += 500; evText = '직업이 결정됐어요! +500 포인트'; evClass = 'ev-g'; isGood = true; addLog('이벤트: 직업 결정 +500'); }
+    else if (c.sv < 1) { evText = '적성을 발견했어요! (포인트 변화 없음)'; evClass = 'ev-g'; isGood = true; }
+    else { evText = '이번엔 특별 이벤트 없음'; isGood = null; }
+  } else if (ri === 1) {
+    if (c.travel) { S.pts += 500; evText = '도움이 된 여행! +500 포인트'; evClass = 'ev-g'; isGood = true; addLog('이벤트: 도움된 여행 +500'); }
+    else if (c.ai) { S.pts += 500; evText = '일자리 증가! +500 포인트'; evClass = 'ev-g'; isGood = true; addLog('이벤트: 일자리 증가 +500'); }
+    else { evText = '이번엔 특별 이벤트 없음'; isGood = null; }
+  } else if (ri === 2) {
+    S.pts -= 1000; let extra = 0;
+    if (c.invest) { extra = Math.round(Math.abs(S.pts + 1000) * c.us * 0.5); S.pts -= extra; }
+    evText = `재난 발생! -1,000 포인트${extra > 0 ? ` + 투자 실패 추가 -${extra.toLocaleString()}` : ''}`;
+    evClass = 'ev-b'; isGood = false;
+    addLog(`재난: -${(1000 + extra).toLocaleString()}`);
+  } else if (ri === 3) {
+    if (S.hi) { evText = '건강보험·운동 덕분에 큰 병 면제! (+0)'; evClass = 'ev-g'; isGood = true; }
+    else { S.pts -= 500; evText = '큰 병 발생! -500 포인트'; evClass = 'ev-b'; isGood = false; addLog('큰 병: -500'); }
+  }
+
+  renderStats();
+  document.getElementById('action').innerHTML = `
+    <div class="card">
+      <span class="badge ${ROUNDS[ri].b}">${ROUNDS[ri].n} 이벤트</span>
+      <div class="ev-box ${evClass}">
+        <div class="ev-label">이벤트 결과</div>
+        <div class="ev-text">${evText}</div>
+      </div>
+      <button class="btn btn-accent btn-full mt" onclick="endRound()">
+        ${ri < 3 ? '다음 라운드로 →' : '최종 결과 보기 →'}
+      </button>
+    </div>`;
+
+  let evMsg;
+  if (isGood === true)  evMsg = rnd(MSGS.event.good)(evText);
+  else if (isGood === false) evMsg = rnd(MSGS.event.bad)(evText);
+  else evMsg = rnd(MSGS.event.none)();
+  aiSay(evMsg);
+}
+
+function endRound() {
+  if (S.round >= 3) { showResult(); return; }
+  S.pts += S.sav; S.sav = 0;
+  addLog(`${ROUNDS[S.round].n} 종료, 저축 이월`);
+  S.round++;
+  document.getElementById('action').innerHTML = '';
+  grantPoints();
+}
+
+function showResult() {
+  S.pts += S.sav; S.sav = 0;
+  const total = S.pts;
+  const abs = Math.abs(total);
+  const elim = total < 0;
+
+  let verdict = '', vcolor = '';
+  if (elim)       { verdict = '탈락 — 포인트가 마이너스예요';     vcolor = 'color:var(--bad)'; }
+  else if (abs <= 100)  { verdict = '완벽한 결과! 0에 매우 가깝습니다'; vcolor = 'color:var(--good)'; }
+  else if (abs <= 500)  { verdict = '훌륭한 결과!';                    vcolor = 'color:var(--r2)'; }
+  else if (abs <= 2000) { verdict = '선방했어요!';                      vcolor = 'color:var(--r3)'; }
+  else                  { verdict = '게임 완료';                         vcolor = 'color:var(--text2)'; }
+
+  document.getElementById('result-card').innerHTML = `
+    <div class="final-pts ${total >= 0 ? 'pos' : 'neg'}">${fmt(total)}</div>
+    <div class="final-verdict" style="${vcolor}">${verdict}</div>
+    ${ROUNDS.map((r, i) => `
+      <div class="rule-row">
+        <span class="rule-key">${r.n}</span>
+        <span class="rule-val">${CHOICES[i][S.choiceIdxs[i]]?.l || '-'}</span>
+      </div>`).join('')}`;
+
+  show('s-result');
+
+  let finalMsg;
+  if (elim)      finalMsg = MSGS.final.out(S.name, total);
+  else if (abs <= 100)  finalMsg = MSGS.final.perfect(S.name, total);
+  else if (abs <= 500)  finalMsg = MSGS.final.great(S.name, total);
+  else if (abs <= 2000) finalMsg = MSGS.final.ok(S.name, total);
+  else                  finalMsg = MSGS.final.bad(S.name, total);
+
+  aiSay(finalMsg, 'chat2', 800);
+}
+
+function reset() {
+  S = {};
+  document.getElementById('nm').value = '';
+  document.getElementById('chat').innerHTML = '';
+  document.getElementById('chat2').innerHTML = '';
+  const log = document.getElementById('log');
+  log.innerHTML = ''; log.style.display = 'none';
+  show('s-setup');
+}
+</script>
+</body>
+</html>
